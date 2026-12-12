@@ -377,7 +377,7 @@ function InfoPageContent() {
         </Stack>
 
         <Text size="xs" c="dimmed" mt="md">
-          Boss icons by{" "}
+          Boss icons by Lorc and Delapouite, via{" "}
           <Anchor
             href="https://game-icons.net"
             target="_blank"

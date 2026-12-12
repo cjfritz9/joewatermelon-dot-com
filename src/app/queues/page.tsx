@@ -51,7 +51,7 @@ export default async function QueuesPage() {
     },
     {
       title: "The Fractured Archive",
-      description: "Guthix's ancient repository — Coming Soon",
+      description: "Coming Soon",
       icon: <IconBooks size={32} color="#2F5D3A" />,
       href: "#",
       status: "coming_soon" as const,

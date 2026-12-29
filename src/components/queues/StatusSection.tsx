@@ -2,7 +2,13 @@
 
 import type { EventPhase } from "@/lib/server/event-settings";
 import { getBrandColor } from "@/lib/theme";
-import { EVENT_TIMEZONE, RUN_WINDOW_MS, SIGNUP_LEAD_MS } from "@/lib/time";
+import {
+  DEFAULT_SIGNUP_LEAD_MINUTES,
+  EVENT_TIMEZONE,
+  formatSignupLead,
+  RUN_WINDOW_MS,
+  signupLeadMs,
+} from "@/lib/time";
 import { Badge, Button, Card, Group, Stack, Text } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -10,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 interface StatusSectionProps {
   phase: EventPhase;
   nextRunTime?: Date;
+  signupLeadMinutes?: number;
   onNotify?: () => void;
 }
 
@@ -24,6 +31,7 @@ const PHASE_BADGE: Record<EventPhase, { color: string; label: string }> = {
 export default function StatusSection({
   phase,
   nextRunTime,
+  signupLeadMinutes = DEFAULT_SIGNUP_LEAD_MINUTES,
   onNotify,
 }: StatusSectionProps) {
   const router = useRouter();
@@ -45,7 +53,9 @@ export default function StatusSection({
 
   useEffect(() => {
     if (now === null || start === null) return;
-    const shouldBeOpen = now >= start - SIGNUP_LEAD_MS && now < start + RUN_WINDOW_MS;
+    const shouldBeOpen =
+      now >= start - signupLeadMs(signupLeadMinutes) &&
+      now < start + RUN_WINDOW_MS;
     const serverOpen = phase !== "closed";
     if (shouldBeOpen !== serverOpen) {
       if (!refreshedRef.current) {
@@ -55,7 +65,7 @@ export default function StatusSection({
     } else {
       refreshedRef.current = false;
     }
-  }, [now, start, phase, router]);
+  }, [now, start, phase, signupLeadMinutes, router]);
 
   const getAdvertisedTime = (date: Date) =>
     new Intl.DateTimeFormat("en-US", {
@@ -148,7 +158,7 @@ export default function StatusSection({
 
         {displayPhase === "closed" && (
           <Text size="xs" c="dimmed" ta="center">
-            Sign-ups typically open ~2 hours before the run.
+            Sign-ups open {formatSignupLead(signupLeadMinutes)}.
           </Text>
         )}
 

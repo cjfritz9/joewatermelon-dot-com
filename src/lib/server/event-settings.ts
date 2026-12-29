@@ -1,10 +1,12 @@
 import { Timestamp } from "@google-cloud/firestore";
 import firestore, { isFirestoreAvailable } from "../db/firestore";
 import {
+  DEFAULT_SIGNUP_LEAD_MINUTES,
+  isSignupLeadMinutes,
   isWeeklySchedule,
   nextOccurrenceAfter,
   RUN_WINDOW_MS,
-  SIGNUP_LEAD_MS,
+  signupLeadMs,
   WeeklySchedule,
 } from "../time";
 
@@ -18,6 +20,7 @@ export interface EventSettings {
   override: SignupOverride | null;
   nextRunTime: Date | null;
   weeklySchedule: WeeklySchedule | null;
+  signupLeadMinutes: number;
   nextPartyNumber: number;
 }
 
@@ -29,6 +32,7 @@ const DEFAULT_SETTINGS: EventSettings = {
   override: null,
   nextRunTime: null,
   weeklySchedule: null,
+  signupLeadMinutes: DEFAULT_SIGNUP_LEAD_MINUTES,
   nextPartyNumber: 1,
 };
 
@@ -51,13 +55,14 @@ const parseOverride = (value: unknown): SignupOverride | null =>
 const derivePhase = (
   nextRunTime: Date | null,
   override: SignupOverride | null,
+  leadMinutes: number,
 ): { status: EventStatus; phase: EventPhase } => {
   const now = Date.now();
   const start = nextRunTime?.getTime() ?? null;
 
   const timeOpen =
     start !== null &&
-    now >= start - SIGNUP_LEAD_MS &&
+    now >= start - signupLeadMs(leadMinutes) &&
     now < start + RUN_WINDOW_MS;
   const open =
     override === "open" ? true : override === "closed" ? false : timeOpen;
@@ -109,6 +114,10 @@ export const getEventSettings = async (
       );
     }
 
+    const signupLeadMinutes = isSignupLeadMinutes(data?.signupLeadMinutes)
+      ? data.signupLeadMinutes
+      : DEFAULT_SIGNUP_LEAD_MINUTES;
+
     const runKey = nextRunTime ? nextRunTime.getTime() : null;
     const partyCounter =
       typeof data?.partyCounter === "number" ? data.partyCounter : 0;
@@ -116,13 +125,18 @@ export const getEventSettings = async (
       typeof data?.partyCounterRun === "number" ? data.partyCounterRun : null;
     const nextPartyNumber = partyCounterRun === runKey ? partyCounter + 1 : 1;
 
-    const { status, phase } = derivePhase(nextRunTime, override);
+    const { status, phase } = derivePhase(
+      nextRunTime,
+      override,
+      signupLeadMinutes,
+    );
     return {
       status,
       phase,
       override,
       nextRunTime,
       weeklySchedule,
+      signupLeadMinutes,
       nextPartyNumber,
     };
   } catch (err) {
@@ -131,22 +145,33 @@ export const getEventSettings = async (
   }
 };
 
+interface EventSettingsUpdate {
+  override: SignupOverride | null;
+  nextRunTime: Date | null;
+  weeklySchedule?: WeeklySchedule | null;
+  signupLeadMinutes?: number;
+}
+
 export const updateEventSettings = async (
   docId: string,
-  override: SignupOverride | null,
-  nextRunTime: Date | null,
-  weeklySchedule?: WeeklySchedule | null,
+  update: EventSettingsUpdate,
 ): Promise<void> => {
   const ref = firestore.collection("settings").doc(docId);
 
   const payload: Record<string, unknown> = {
-    override,
-    nextRunTime: nextRunTime ? Timestamp.fromDate(nextRunTime) : null,
+    override: update.override,
+    nextRunTime: update.nextRunTime
+      ? Timestamp.fromDate(update.nextRunTime)
+      : null,
     updatedAt: Timestamp.now(),
   };
 
-  if (weeklySchedule !== undefined) {
-    payload.weeklySchedule = weeklySchedule;
+  if (update.weeklySchedule !== undefined) {
+    payload.weeklySchedule = update.weeklySchedule;
+  }
+
+  if (update.signupLeadMinutes !== undefined) {
+    payload.signupLeadMinutes = update.signupLeadMinutes;
   }
 
   await ref.set(payload, { merge: true });

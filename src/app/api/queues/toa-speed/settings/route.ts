@@ -4,7 +4,12 @@ import {
   SignupOverride,
   updateEventSettings,
 } from "@/lib/server/event-settings";
-import { isWeeklySchedule, WeeklySchedule } from "@/lib/time";
+import {
+  isSignupLeadMinutes,
+  isWeeklySchedule,
+  MAX_SIGNUP_LEAD_MINUTES,
+  WeeklySchedule,
+} from "@/lib/time";
 import { isAdmin } from "@/lib/session";
 
 const SETTINGS_DOC = "toa-8man-speed-settings";
@@ -19,6 +24,7 @@ export async function GET() {
       override: settings.override,
       nextRunTime: settings.nextRunTime?.toISOString() || null,
       weeklySchedule: settings.weeklySchedule,
+      signupLeadMinutes: settings.signupLeadMinutes,
     });
   } catch (err) {
     console.error(err);
@@ -35,7 +41,7 @@ export async function PUT(req: Request) {
     }
 
     const body = await req.json();
-    const { override, nextRunTime, weeklySchedule } = body;
+    const { override, nextRunTime, weeklySchedule, signupLeadMinutes } = body;
 
     let signupOverride: SignupOverride | null;
     if (override === "open" || override === "closed") {
@@ -61,12 +67,22 @@ export async function PUT(req: Request) {
       }
     }
 
-    await updateEventSettings(
-      SETTINGS_DOC,
-      signupOverride,
-      nextRunTime ? new Date(nextRunTime) : null,
-      schedule,
-    );
+    let leadMinutes: number | undefined = undefined;
+    if (signupLeadMinutes !== undefined && signupLeadMinutes !== null) {
+      if (!isSignupLeadMinutes(signupLeadMinutes)) {
+        return APIResponse.error(
+          `signupLeadMinutes must be a whole number between 0 and ${MAX_SIGNUP_LEAD_MINUTES}`,
+        );
+      }
+      leadMinutes = signupLeadMinutes;
+    }
+
+    await updateEventSettings(SETTINGS_DOC, {
+      override: signupOverride,
+      nextRunTime: nextRunTime ? new Date(nextRunTime) : null,
+      weeklySchedule: schedule,
+      signupLeadMinutes: leadMinutes,
+    });
 
     return APIResponse.success("Settings updated");
   } catch (err) {

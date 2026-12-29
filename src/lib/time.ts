@@ -8,7 +8,27 @@ dayjs.extend(timezone);
 export const EVENT_TIMEZONE = "America/Chicago";
 
 export const RUN_WINDOW_MS = 12 * 60 * 60 * 1000;
-export const SIGNUP_LEAD_MS = 2 * 60 * 60 * 1000;
+export const DEFAULT_SIGNUP_LEAD_MINUTES = 60;
+export const MAX_SIGNUP_LEAD_MINUTES = 10080;
+
+export const signupLeadMs = (minutes: number): number => minutes * 60 * 1000;
+
+export const formatSignupLead = (minutes: number): string => {
+  if (minutes === 0) return "at the run time";
+  if (minutes % 60 === 0) {
+    const hours = minutes / 60;
+    return `${hours} hour${hours === 1 ? "" : "s"} before the run`;
+  }
+  if (minutes < 60) return `${minutes} minutes before the run`;
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m before the run`;
+};
+
+export const isSignupLeadMinutes = (value: unknown): value is number =>
+  typeof value === "number" &&
+  Number.isFinite(value) &&
+  Number.isInteger(value) &&
+  value >= 0 &&
+  value <= MAX_SIGNUP_LEAD_MINUTES;
 
 export interface WeeklySchedule {
   dayOfWeek: number;

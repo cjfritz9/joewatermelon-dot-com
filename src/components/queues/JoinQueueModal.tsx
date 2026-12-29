@@ -192,6 +192,11 @@ export default function JoinQueueModal({
           position: "top-right",
           color: "red",
         });
+
+        if (res.status === 403) {
+          close();
+          router.refresh();
+        }
       }
     } finally {
       setSubmitting(false);

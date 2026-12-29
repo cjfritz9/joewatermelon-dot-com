@@ -3,7 +3,10 @@
 import type { EventPhase, SignupOverride } from "@/lib/server/event-settings";
 import { getBrandColor } from "@/lib/theme";
 import {
+  DEFAULT_SIGNUP_LEAD_MINUTES,
+  formatSignupLead,
   formatWeeklySchedule,
+  MAX_SIGNUP_LEAD_MINUTES,
   scheduleFromDate,
   WeeklySchedule,
 } from "@/lib/time";
@@ -13,6 +16,7 @@ import {
   Card,
   Checkbox,
   Group,
+  NumberInput,
   SegmentedControl,
   Stack,
   Text,
@@ -29,6 +33,7 @@ interface AdminStatusSectionProps {
   initialOverride: SignupOverride | null;
   initialNextRunTime: Date | null;
   initialWeeklySchedule: WeeklySchedule | null;
+  initialSignupLeadMinutes: number;
   apiEndpoint?: string;
 }
 
@@ -43,6 +48,7 @@ export default function AdminStatusSection({
   initialOverride,
   initialNextRunTime,
   initialWeeklySchedule,
+  initialSignupLeadMinutes,
   apiEndpoint = "/api/queues/toa-speed/settings",
 }: AdminStatusSectionProps) {
   const [override, setOverride] = useState<OverrideValue>(
@@ -52,6 +58,9 @@ export default function AdminStatusSection({
     initialNextRunTime,
   );
   const [repeatWeekly, setRepeatWeekly] = useState(false);
+  const [signupLeadMinutes, setSignupLeadMinutes] = useState(
+    initialSignupLeadMinutes,
+  );
   const [saving, setSaving] = useState(false);
   const router = useRouter();
 
@@ -92,6 +101,7 @@ export default function AdminStatusSection({
           nextRunTime: isValidDate(nextRunTime)
             ? nextRunTime?.toISOString()
             : null,
+          signupLeadMinutes,
           ...(repeatWeekly && isValidDate(nextRunTime)
             ? { weeklySchedule: scheduleFromDate(nextRunTime!) }
             : {}),
@@ -171,12 +181,29 @@ export default function AdminStatusSection({
           />
           <Text size="xs" c="dimmed" ta="center">
             {override === "auto"
-              ? "Sign-ups open automatically 2h before the run and close 12h after."
+              ? `Sign-ups open automatically ${formatSignupLead(signupLeadMinutes)} and close 12h after it starts.`
               : override === "open"
                 ? "Sign-ups forced open. Reverts to Auto after the run window."
                 : "Sign-ups forced closed. Reverts to Auto after the run window."}
           </Text>
         </Stack>
+
+        <NumberInput
+          label="Early sign-up window"
+          description="In minutes"
+          value={signupLeadMinutes}
+          onChange={(value) =>
+            setSignupLeadMinutes(
+              typeof value === "number" ? value : DEFAULT_SIGNUP_LEAD_MINUTES,
+            )
+          }
+          min={0}
+          max={MAX_SIGNUP_LEAD_MINUTES}
+          step={15}
+          allowDecimal={false}
+          clampBehavior="strict"
+          w="100%"
+        />
 
         <DateTimePicker
           key="datetime-picker"

@@ -44,11 +44,13 @@ const ToaSpeedQueuePage = async () => {
           initialOverride={settings.override}
           initialNextRunTime={settings.nextRunTime}
           initialWeeklySchedule={settings.weeklySchedule}
+          initialSignupLeadMinutes={settings.signupLeadMinutes}
         />
       ) : (
         <StatusSection
           phase={settings.phase}
           nextRunTime={settings.nextRunTime ?? undefined}
+          signupLeadMinutes={settings.signupLeadMinutes}
         />
       )}
       {userCanEditQueue ? (

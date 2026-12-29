@@ -3,6 +3,7 @@ import APIResponse from "@/lib/classes/APIResponse";
 import { validatePublicFields } from "@/lib/content-filter";
 import firestore from "@/lib/db/firestore";
 import { getToaQueueEntryIsValid } from "@/lib/db/validation";
+import { getToa8SpeedSettings } from "@/lib/server/toa-queues";
 import { getSession } from "@/lib/session";
 import { Timestamp } from "@google-cloud/firestore";
 import crypto from "crypto";
@@ -38,6 +39,12 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const settings = await getToa8SpeedSettings();
+
+    if (settings.phase === "closed") {
+      return APIResponse.error("Sign-ups are closed", 403);
+    }
+
     const body = await req.json();
 
     if (!body || typeof body !== "object") {

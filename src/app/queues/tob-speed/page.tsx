@@ -40,12 +40,14 @@ export default async function TobSpeedQueuePage() {
           initialOverride={settings.override}
           initialNextRunTime={settings.nextRunTime}
           initialWeeklySchedule={settings.weeklySchedule}
+          initialSignupLeadMinutes={settings.signupLeadMinutes}
           apiEndpoint="/api/queues/tob-speed/settings"
         />
       ) : (
         <StatusSection
           phase={settings.phase}
           nextRunTime={settings.nextRunTime ?? undefined}
+          signupLeadMinutes={settings.signupLeadMinutes}
         />
       )}
       {userCanEditQueue ? (
